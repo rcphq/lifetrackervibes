@@ -1,0 +1,26 @@
+{
+  "name": "lifetracker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest",
+    "db:generate": "pnpm --filter @lifetracker/backend db:generate",
+    "db:migrate": "pnpm --filter @lifetracker/backend db:migrate",
+    "db:studio": "pnpm --filter @lifetracker/backend db:studio"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}
