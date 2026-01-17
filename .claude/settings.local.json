@@ -6,7 +6,10 @@
       "Bash(npm:*)",
       "Bash(where.exe npm)",
       "Bash(git init:*)",
-      "Bash(git remote add:*)"
+      "Bash(git remote add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nInitial commit: Life Tracker PWA foundation\n\n- Monorepo structure with pnpm workspaces\n- Backend: Fastify + Drizzle ORM + SQLite\n- Frontend: React + Vite + Tailwind + shadcn/ui\n- Shared types package with Zod schemas\n- Full documentation suite \\(README, API, Architecture, etc.\\)\n- PWA configuration with vite-plugin-pwa\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git branch:*)",
+      "Bash(git push:*)"
     ]
   }
 }

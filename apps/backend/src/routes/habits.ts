@@ -2,11 +2,12 @@ import { createHabitSchema, habitEntrySchema, updateHabitSchema } from '@lifetra
 import { and, desc, eq, gte, lte } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
-import { db } from '../db';
+import { getDb, saveDatabase } from '../db';
 import { habitEntries, habits } from '../db/schema';
 import { authMiddleware } from '../middleware/auth';
 
 export async function habitsRoutes(app: FastifyInstance) {
+  const db = getDb();
   // Apply auth to all routes
   app.addHook('preHandler', authMiddleware);
 

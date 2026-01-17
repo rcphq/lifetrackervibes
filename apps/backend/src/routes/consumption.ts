@@ -2,11 +2,12 @@ import { consumptionGoalSchema, createConsumptionEntrySchema } from '@lifetracke
 import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
-import { db } from '../db';
+import { getDb, saveDatabase } from '../db';
 import { consumptionEntries, consumptionGoals } from '../db/schema';
 import { authMiddleware } from '../middleware/auth';
 
 export async function consumptionRoutes(app: FastifyInstance) {
+  const db = getDb();
   app.addHook('preHandler', authMiddleware);
 
   // Get consumption entries

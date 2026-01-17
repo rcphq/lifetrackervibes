@@ -2,11 +2,12 @@ import { createJournalEntrySchema, updateJournalEntrySchema } from '@lifetracker
 import { and, desc, eq, gte, lte } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
-import { db } from '../db';
+import { getDb, saveDatabase } from '../db';
 import { journalEntries } from '../db/schema';
 import { authMiddleware } from '../middleware/auth';
 
 export async function journalRoutes(app: FastifyInstance) {
+  const db = getDb();
   app.addHook('preHandler', authMiddleware);
 
   // Get journal entries

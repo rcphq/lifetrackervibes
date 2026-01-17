@@ -1,13 +1,15 @@
 import { loginSchema, registerSchema } from '@lifetracker/shared';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
-import { db } from '../db';
+import { getDb, saveDatabase } from '../db';
 import { users } from '../db/schema';
 import { authMiddleware } from '../middleware/auth';
 
 export async function authRoutes(app: FastifyInstance) {
+  const db = getDb();
+
   // Register new user
   app.post('/register', async (request, reply) => {
     const result = registerSchema.safeParse(request.body);

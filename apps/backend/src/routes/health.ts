@@ -2,11 +2,12 @@ import { createHealthMetricSchema } from '@lifetracker/shared';
 import { and, desc, eq, gte, lte } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { nanoid } from 'nanoid';
-import { db } from '../db';
+import { getDb, saveDatabase } from '../db';
 import { healthMetrics } from '../db/schema';
 import { authMiddleware } from '../middleware/auth';
 
 export async function healthRoutes(app: FastifyInstance) {
+  const db = getDb();
   app.addHook('preHandler', authMiddleware);
 
   // Get health metrics with optional filters

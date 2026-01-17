@@ -1,9 +1,14 @@
 import { buildApp } from './app';
 import { env, validateEnv } from './config/env';
+import { initDatabase } from './db';
 
 async function main() {
   // Validate environment
   validateEnv();
+
+  // Initialize database
+  await initDatabase();
+  console.log('Database initialized');
 
   // Build and start app
   const app = await buildApp();
