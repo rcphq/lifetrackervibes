@@ -43,3 +43,14 @@ export function getWeekDates(date: Date = new Date()): string[] {
 
   return dates;
 }
+
+export function getDateRange(days: number): { startDate: string; endDate: string } {
+  const endDate = new Date();
+  const startDate = new Date();
+  startDate.setDate(startDate.getDate() - days + 1);
+
+  return {
+    startDate: startDate.toISOString().split('T')[0],
+    endDate: endDate.toISOString().split('T')[0],
+  };
+}

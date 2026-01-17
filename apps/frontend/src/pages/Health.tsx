@@ -1,54 +1,47 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Scale, Moon, Activity, Zap, Plus } from 'lucide-react';
-import { api } from '@/lib/api';
-import { getTodayISO, formatDate } from '@/lib/utils';
-
-interface HealthMetric {
-  id: string;
-  type: string;
-  value: number;
-  date: string;
-  notes?: string;
-}
+import { getTodayISO, formatDate, getDateRange } from '@/lib/utils';
+import { DateNavigator } from '@/components/DateNavigator';
+import { TrendChart } from '@/components/charts/TrendChart';
+import { useHealth, useHealthMetrics } from '@/hooks/useHealth';
 
 export function Health() {
-  const [latestMetrics, setLatestMetrics] = useState<Record<string, HealthMetric>>({});
-  const [isLoading, setIsLoading] = useState(true);
+  const [selectedDate, setSelectedDate] = useState(getTodayISO());
   const [showQuickAdd, setShowQuickAdd] = useState<string | null>(null);
   const [quickAddValue, setQuickAddValue] = useState('');
+  const [selectedTrendMetric, setSelectedTrendMetric] = useState('weight');
+  const [trendDays, setTrendDays] = useState(30);
 
-  useEffect(() => {
-    loadMetrics();
-  }, []);
+  const isToday = selectedDate === getTodayISO();
 
-  const loadMetrics = async () => {
-    try {
-      const latest = await api.getLatestHealth();
-      setLatestMetrics(latest as Record<string, HealthMetric>);
-    } catch (error) {
-      console.error('Failed to load metrics:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  // Use offline-first hooks
+  const { latestMetrics, isLoading, createMetric } = useHealth();
 
-  const addMetric = async (type: string) => {
+  // Get trend data for selected metric
+  const { startDate, endDate } = getDateRange(trendDays);
+  const { trendData, isLoading: trendLoading } = useHealthMetrics(
+    selectedTrendMetric,
+    startDate,
+    endDate
+  );
+
+  const handleAddMetric = async (type: string) => {
     if (!quickAddValue) return;
 
     try {
-      await api.createHealthMetric({
+      await createMetric({
         type,
         value: parseFloat(quickAddValue),
-        date: getTodayISO(),
+        date: selectedDate,
       });
-      await loadMetrics();
       setShowQuickAdd(null);
       setQuickAddValue('');
     } catch (error) {
       console.error('Failed to add metric:', error);
+      // TODO: Show toast notification for offline error
     }
   };
 
@@ -93,10 +86,18 @@ export function Health() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold">Health</h1>
-        <p className="text-muted-foreground">Track your health metrics</p>
+      {/* Header with Date Navigation */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Health</h1>
+          <p className="text-muted-foreground">
+            {isToday ? 'Track your health metrics' : `Log for ${formatDate(selectedDate, 'long')}`}
+          </p>
+        </div>
+        <DateNavigator
+          selectedDate={selectedDate}
+          onDateChange={setSelectedDate}
+        />
       </div>
 
       {/* Metrics Grid */}
@@ -128,7 +129,7 @@ export function Health() {
                       </span>
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={() => addMetric(type)}>
+                      <Button size="sm" onClick={() => handleAddMetric(type)}>
                         Save
                       </Button>
                       <Button
@@ -176,6 +177,30 @@ export function Health() {
           );
         })}
       </div>
+
+      {/* Metric Trend Selector */}
+      <div className="flex gap-2 flex-wrap">
+        {metrics.map(({ type, label }) => (
+          <Button
+            key={type}
+            variant={selectedTrendMetric === type ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setSelectedTrendMetric(type)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      {/* Trend Chart */}
+      <TrendChart
+        title={`${metrics.find(m => m.type === selectedTrendMetric)?.label || 'Metric'} Trend`}
+        data={trendData}
+        color="hsl(var(--primary))"
+        unit={` ${metrics.find(m => m.type === selectedTrendMetric)?.unit || ''}`}
+        loading={trendLoading}
+        onRangeChange={setTrendDays}
+      />
     </div>
   );
 }

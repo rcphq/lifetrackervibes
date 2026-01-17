@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Date navigation on Consumption, Health, and Habits pages
+- Trend line charts on all logging pages (Consumption, Health, Habits, Journal)
+- Reusable DateNavigator component for navigating between dates
+- Reusable TrendChart component using Recharts
+- Backend endpoint `/consumption/date/:date` for historical consumption data
+- Time range selector (7D, 30D, 90D) on trend charts
+
+### Changed
+- Updated color scheme to Flexoki palette (warm, readable colors)
+- Changed default consumption type from Water to Coffee
+- Reordered consumption types: Coffee, Water, Alcohol
+
+### Technical Decisions
+- Chose Flexoki color scheme for better readability and warmth (see DECISIONS.md)
+
+---
+
+## [0.1.0] - 2025-01
+
+### Added
 - Initial project structure with pnpm monorepo
 - Shared types package (`@lifetracker/shared`) with Zod schemas
 - Backend API with Fastify and Drizzle ORM

@@ -8,6 +8,7 @@ import { Journal } from '@/pages/Journal';
 import { Consumption } from '@/pages/Consumption';
 import { Login } from '@/pages/Login';
 import { useAuthStore } from '@/stores/authStore';
+import { DatabaseProvider } from '@/components/DatabaseProvider';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuthStore();
@@ -16,7 +17,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" replace />;
   }
 
-  return <>{children}</>;
+  // Wrap in DatabaseProvider to ensure DB is seeded before rendering
+  return <DatabaseProvider>{children}</DatabaseProvider>;
 }
 
 export default function App() {

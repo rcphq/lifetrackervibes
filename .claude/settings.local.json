@@ -9,7 +9,14 @@
       "Bash(git remote add:*)",
       "Bash(git commit -m \"$\\(cat <<''EOF''\nInitial commit: Life Tracker PWA foundation\n\n- Monorepo structure with pnpm workspaces\n- Backend: Fastify + Drizzle ORM + SQLite\n- Frontend: React + Vite + Tailwind + shadcn/ui\n- Shared types package with Zod schemas\n- Full documentation suite \\(README, API, Architecture, etc.\\)\n- PWA configuration with vite-plugin-pwa\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
       "Bash(git branch:*)",
-      "Bash(git push:*)"
+      "Bash(git push:*)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:flexoki-shadcn-ui.vercel.app)",
+      "Bash(pnpm --filter frontend build:*)",
+      "Bash(npx tsc:*)",
+      "Bash(powershell.exe -Command \"cd 'C:\\\\Users\\\\rcphq\\\\OneDrive\\\\Documents\\\\CodeProjects\\\\LifetrackingV0\\\\apps\\\\frontend'; pnpm tsc --noEmit\":*)",
+      "Bash(cmd.exe /c \"cd C:\\\\Users\\\\rcphq\\\\OneDrive\\\\Documents\\\\CodeProjects\\\\LifetrackingV0\\\\apps\\\\frontend && dir package.json\")"
     ]
   }
 }

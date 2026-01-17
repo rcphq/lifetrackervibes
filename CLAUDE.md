@@ -25,11 +25,13 @@
 - SQLite database with Drizzle ORM
 - JWT authentication
 - PWA manifest configured
+- Date navigation on all logging pages
+- Trend line charts on all logging pages
+- Flexoki color scheme (light/dark)
 
 **Not Yet Implemented:**
 - Offline mode (Dexie IndexedDB)
 - Habit streaks calculation
-- Data visualizations (charts)
 - Settings page
 - Windows service installation script
 
@@ -42,9 +44,12 @@
 
 ## Recent Changes
 
-- Added comprehensive documentation suite
-- Fixed database migration path resolution
-- Added custom color theme (purple/teal/amber)
+- Added date navigation to Consumption, Health, and Habits pages
+- Added trend line charts (Recharts) to all logging pages
+- Updated color scheme to Flexoki (warm, readable palette)
+- Changed default consumption type to Coffee
+- Created reusable DateNavigator and TrendChart components
+- Added backend endpoint for consumption by date
 
 ---
 
@@ -102,7 +107,8 @@ pnpm backup          # Backup database to OneDrive
 
 ## Design Guidelines
 - Use shadcn/ui components (not generic libraries)
-- Custom color palette defined in globals.css (purple primary, teal secondary, amber accent)
+- Flexoki color palette defined in globals.css (warm, readable colors)
+  - Primary: Purple, Secondary: Cyan, Accent: Orange
 - Mobile-first responsive design
 - Offline-first: all features work without internet
 - Micro-interactions and satisfying animations for completions

@@ -198,6 +198,35 @@ This document captures the key architectural decisions made for Life Tracker, in
 
 ---
 
+## 2025-01 Flexoki Color Scheme
+
+**Status:** Accepted
+
+**Context:** Need a color scheme that is easy on the eyes for daily use, works well in both light and dark modes, and provides sufficient contrast for accessibility. The previous purple/teal/amber palette was functional but lacked warmth.
+
+**Decision:** Use the Flexoki color scheme, an inky color scheme for prose and code designed by Steph Ango.
+
+**Alternatives Considered:**
+- **Original palette** - Purple/teal/amber, functional but felt cold
+- **Catppuccin** - Popular pastel theme, but too muted for a productivity app
+- **Nord** - Blue-heavy, too cold for daily journaling
+- **Solarized** - Classic but dated look
+- **Dracula** - Too dark and purple-heavy
+
+**Consequences:**
+- ✅ Warm paper-like background (#FFFCF0) reduces eye strain
+- ✅ High contrast ratios for accessibility
+- ✅ Cohesive light/dark mode experience
+- ✅ Semantic colors that work well for mood tracking
+- ✅ Professional appearance without feeling clinical
+- ⚠️ Different from typical "modern" dark themes
+- ⚠️ Some users may prefer cooler tones
+
+**References:**
+- https://stephango.com/flexoki
+
+---
+
 ## Template for Future Decisions
 
 ```markdown

@@ -80,6 +80,47 @@ export async function consumptionRoutes(app: FastifyInstance) {
     return { ...summary, goals };
   });
 
+  // Get summary for a specific date
+  app.get<{ Params: { date: string } }>('/date/:date', async (request) => {
+    const dateParam = request.params.date;
+    const targetDate = new Date(dateParam);
+    targetDate.setHours(0, 0, 0, 0);
+    const nextDay = new Date(targetDate);
+    nextDay.setDate(nextDay.getDate() + 1);
+
+    const entries = await db.select()
+      .from(consumptionEntries)
+      .where(and(
+        eq(consumptionEntries.userId, request.userId),
+        gte(consumptionEntries.timestamp, targetDate),
+        lte(consumptionEntries.timestamp, nextDay)
+      ));
+
+    const summary = {
+      date: dateParam,
+      water: 0,
+      coffee: 0,
+      alcohol: 0,
+      entries: entries,
+    };
+
+    for (const entry of entries) {
+      if (entry.type === 'water') summary.water += entry.amount;
+      if (entry.type === 'coffee') summary.coffee += entry.amount;
+      if (entry.type === 'alcohol') summary.alcohol += entry.amount;
+    }
+
+    // Get goals
+    const goals = await db.select()
+      .from(consumptionGoals)
+      .where(and(
+        eq(consumptionGoals.userId, request.userId),
+        eq(consumptionGoals.isActive, true)
+      ));
+
+    return { ...summary, goals };
+  });
+
   // Quick add consumption
   app.post('/', async (request, reply) => {
     const result = createConsumptionEntrySchema.safeParse(request.body);

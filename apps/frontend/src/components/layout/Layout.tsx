@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
+import { OfflineIndicator } from '@/components/OfflineIndicator';
 
 export function Layout() {
   return (
@@ -19,6 +20,9 @@ export function Layout() {
 
       {/* Mobile bottom navigation */}
       <MobileNav />
+
+      {/* Offline indicator */}
+      <OfflineIndicator />
     </div>
   );
 }

@@ -1,19 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
-import { api } from '@/lib/api';
-import { formatDate, getTodayISO } from '@/lib/utils';
-import { cn } from '@/lib/utils';
-
-interface JournalEntry {
-  id: string;
-  date: string;
-  content?: string;
-  mood?: number;
-  moodNote?: string;
-  tags?: string[];
-}
+import { formatDate, getTodayISO, getDateRange, cn } from '@/lib/utils';
+import { TrendChart } from '@/components/charts/TrendChart';
+import { useJournalEntry, useMoodTrend } from '@/hooks/useJournal';
 
 const MOOD_OPTIONS = [
   { value: 1, emoji: '😢', label: 'Terrible' },
@@ -25,47 +16,35 @@ const MOOD_OPTIONS = [
 
 export function Journal() {
   const [selectedDate, setSelectedDate] = useState(getTodayISO());
-  const [entry, setEntry] = useState<JournalEntry | null>(null);
   const [content, setContent] = useState('');
   const [mood, setMood] = useState<number | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [trendDays, setTrendDays] = useState(30);
 
+  // Use offline-first hooks
+  const { entry, isLoading, saveEntry } = useJournalEntry(selectedDate);
+
+  // Get date range for mood trend
+  const { startDate, endDate } = getDateRange(trendDays);
+  const { trendData: moodTrendData, isLoading: trendLoading } = useMoodTrend(startDate, endDate);
+
+  // Sync local state with entry from database
   useEffect(() => {
-    loadEntry(selectedDate);
-  }, [selectedDate]);
-
-  const loadEntry = async (date: string) => {
-    setIsLoading(true);
-    try {
-      const data = await api.getJournalByDate(date) as JournalEntry | null;
-      setEntry(data);
-      setContent(data?.content || '');
-      setMood(data?.mood || null);
-    } catch (error) {
-      console.error('Failed to load entry:', error);
-    } finally {
-      setIsLoading(false);
+    if (entry !== undefined) {
+      setContent(entry?.content || '');
+      setMood(entry?.mood || null);
     }
-  };
+  }, [entry]);
 
-  const saveEntry = async () => {
+  const handleSave = async () => {
     if (!content && !mood) return;
 
     setIsSaving(true);
     try {
-      if (entry) {
-        await api.updateJournalEntry(entry.id, { content, mood });
-      } else {
-        await api.createJournalEntry({
-          date: selectedDate,
-          content,
-          mood,
-        });
-      }
-      await loadEntry(selectedDate);
+      await saveEntry({ content, mood: mood ?? undefined });
     } catch (error) {
       console.error('Failed to save entry:', error);
+      // TODO: Show toast notification for offline error
     } finally {
       setIsSaving(false);
     }
@@ -160,12 +139,22 @@ export function Journal() {
                 className="w-full min-h-[200px] p-3 rounded-lg border bg-background resize-none focus:outline-none focus:ring-2 focus:ring-ring"
               />
               <div className="flex justify-end mt-4">
-                <Button onClick={saveEntry} disabled={isSaving}>
+                <Button onClick={handleSave} disabled={isSaving}>
                   {isSaving ? 'Saving...' : entry ? 'Update Entry' : 'Save Entry'}
                 </Button>
               </div>
             </CardContent>
           </Card>
+
+          {/* Mood Trend Chart */}
+          <TrendChart
+            title="Mood Trend"
+            data={moodTrendData}
+            color="hsl(var(--mood-great))"
+            unit=""
+            loading={trendLoading}
+            onRangeChange={setTrendDays}
+          />
         </>
       )}
     </div>

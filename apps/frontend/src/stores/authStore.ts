@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { api } from '@/lib/api';
+import { clearDatabase, clearSeedStatus } from '@/lib/db';
 
 interface User {
   id: string;
@@ -16,7 +17,7 @@ interface AuthState {
 
   login: (username: string, password: string) => Promise<void>;
   register: (username: string, password: string, confirmPassword: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   clearError: () => void;
 }
@@ -59,8 +60,10 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => {
+      logout: async () => {
         api.logout();
+        // Clear the local database on logout
+        await clearDatabase();
         set({ user: null, isAuthenticated: false });
       },
 

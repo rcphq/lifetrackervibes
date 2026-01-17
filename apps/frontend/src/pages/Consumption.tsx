@@ -1,37 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Droplets, Coffee, Wine, Plus, Trash2 } from 'lucide-react';
-import { api } from '@/lib/api';
-import { cn } from '@/lib/utils';
-
-interface ConsumptionEntry {
-  id: string;
-  type: 'water' | 'coffee' | 'alcohol';
-  amount: number;
-  subtype?: string;
-  timestamp: string;
-}
-
-interface ConsumptionGoal {
-  type: string;
-  dailyTarget?: number;
-  dailyLimit?: number;
-}
-
-interface TodayConsumption {
-  water: number;
-  coffee: number;
-  alcohol: number;
-  entries: ConsumptionEntry[];
-  goals: ConsumptionGoal[];
-}
+import { cn, getTodayISO, getDateRange } from '@/lib/utils';
+import { DateNavigator } from '@/components/DateNavigator';
+import { TrendChart } from '@/components/charts/TrendChart';
+import { useConsumption, useConsumptionTrend } from '@/hooks/useConsumption';
 
 const TYPES = [
-  { type: 'water' as const, label: 'Water', icon: Droplets, color: 'water', defaultGoal: 64 },
   { type: 'coffee' as const, label: 'Coffee', icon: Coffee, color: 'coffee', defaultLimit: 24 },
+  { type: 'water' as const, label: 'Water', icon: Droplets, color: 'water', defaultGoal: 64 },
   { type: 'alcohol' as const, label: 'Alcohol', icon: Wine, color: 'alcohol', defaultLimit: 12 },
 ];
 
@@ -42,46 +22,41 @@ const QUICK_AMOUNTS = {
 };
 
 export function Consumption() {
-  const [data, setData] = useState<TodayConsumption | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [activeType, setActiveType] = useState<'water' | 'coffee' | 'alcohol'>('water');
+  const [selectedDate, setSelectedDate] = useState(getTodayISO());
+  const [activeType, setActiveType] = useState<'water' | 'coffee' | 'alcohol'>('coffee');
   const [customAmount, setCustomAmount] = useState('');
+  const [trendDays, setTrendDays] = useState(7);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const isToday = selectedDate === getTodayISO();
 
-  const loadData = async () => {
+  // Use offline-first hooks
+  const data = useConsumption(selectedDate);
+  const { trendData, isLoading: trendLoading } = useConsumptionTrend(
+    activeType,
+    ...Object.values(getDateRange(trendDays))
+  );
+
+  const handleAddConsumption = async (type: 'water' | 'coffee' | 'alcohol', amount: number) => {
     try {
-      const today = await api.getTodayConsumption();
-      setData(today);
-    } catch (error) {
-      console.error('Failed to load consumption:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const addConsumption = async (type: 'water' | 'coffee' | 'alcohol', amount: number) => {
-    try {
-      await api.addConsumption({ type, amount });
-      await loadData();
+      const timestamp = isToday ? undefined : new Date(`${selectedDate}T12:00:00`);
+      await data.addEntry({ type, amount, timestamp });
       setCustomAmount('');
     } catch (error) {
       console.error('Failed to add consumption:', error);
+      // TODO: Show toast notification for offline error
     }
   };
 
-  const deleteEntry = async (id: string) => {
+  const handleDeleteEntry = async (id: string) => {
     try {
-      await api.deleteConsumption(id);
-      await loadData();
+      await data.deleteEntry(id);
     } catch (error) {
       console.error('Failed to delete entry:', error);
+      // TODO: Show toast notification for offline error
     }
   };
 
-  if (isLoading || !data) {
+  if (data.isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
@@ -98,12 +73,26 @@ export function Consumption() {
   const progress = Math.min((current / (target || 1)) * 100, 100);
   const isOverLimit = activeType !== 'water' && current > (target || 0);
 
+  // Filter entries for active type and format timestamp for display
+  const typeEntries = data.entries
+    .filter(e => e.type === activeType)
+    .map(e => ({
+      ...e,
+      timestampDate: new Date(e.timestamp),
+    }));
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold">Consumption</h1>
-        <p className="text-muted-foreground">Track your daily intake</p>
+      {/* Header with Date Navigation */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Consumption</h1>
+          <p className="text-muted-foreground">Track your daily intake</p>
+        </div>
+        <DateNavigator
+          selectedDate={selectedDate}
+          onDateChange={setSelectedDate}
+        />
       </div>
 
       {/* Type Selector */}
@@ -166,7 +155,7 @@ export function Consumption() {
               <Button
                 key={amount}
                 variant="outline"
-                onClick={() => addConsumption(activeType, amount)}
+                onClick={() => handleAddConsumption(activeType, amount)}
               >
                 {amount} oz
               </Button>
@@ -182,7 +171,7 @@ export function Consumption() {
             <Button
               onClick={() => {
                 if (customAmount) {
-                  addConsumption(activeType, parseFloat(customAmount));
+                  handleAddConsumption(activeType, parseFloat(customAmount));
                 }
               }}
               disabled={!customAmount}
@@ -196,53 +185,60 @@ export function Consumption() {
       {/* Today's Entries */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Today's Entries</CardTitle>
+          <CardTitle className="text-base">{isToday ? "Today's" : 'Day'} Entries</CardTitle>
         </CardHeader>
         <CardContent>
-          {data.entries.filter(e => e.type === activeType).length === 0 ? (
+          {typeEntries.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">
               No entries yet
             </p>
           ) : (
             <div className="space-y-2">
-              {data.entries
-                .filter(e => e.type === activeType)
-                .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-                .map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="flex items-center justify-between p-2 rounded-lg bg-muted/50"
-                  >
-                    <div>
-                      <span className="font-medium">{entry.amount} oz</span>
-                      {entry.subtype && (
-                        <span className="text-sm text-muted-foreground ml-2">
-                          ({entry.subtype})
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(entry.timestamp).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+              {typeEntries.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex items-center justify-between p-2 rounded-lg bg-muted/50"
+                >
+                  <div>
+                    <span className="font-medium">{entry.amount} oz</span>
+                    {entry.subtype && (
+                      <span className="text-sm text-muted-foreground ml-2">
+                        ({entry.subtype})
                       </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => deleteEntry(entry.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    )}
                   </div>
-                ))}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {entry.timestampDate.toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      onClick={() => handleDeleteEntry(entry.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>
       </Card>
+
+      {/* Trend Chart */}
+      <TrendChart
+        title={`${activeTypeConfig.label} Trend`}
+        data={trendData}
+        color={`hsl(var(--${activeTypeConfig.color}))`}
+        unit=" oz"
+        loading={trendLoading}
+        onRangeChange={setTrendDays}
+      />
     </div>
   );
 }

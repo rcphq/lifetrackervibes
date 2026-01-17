@@ -11,6 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { ThemeToggle } from './ThemeToggle';
+import { OnlineStatusIcon } from '@/components/OnlineStatusIcon';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -27,12 +28,13 @@ export function Sidebar() {
     <div className="flex h-full flex-col">
       {/* Logo */}
       <div className="flex h-16 items-center border-b px-6">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-1">
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
             <span className="text-lg font-bold text-primary-foreground">L</span>
           </div>
           <span className="text-lg font-semibold">Life Tracker</span>
         </div>
+        <OnlineStatusIcon />
       </div>
 
       {/* Navigation */}

@@ -46,10 +46,11 @@ The core infrastructure is in place:
 
 ### High Priority
 
-- [ ] **Weight Trend Chart** - Line chart with trend line
+- [x] **Weight Trend Chart** - Line chart with trend line
 - [ ] **Mood Calendar** - Color-coded mood history
-- [ ] **Consumption Bar Charts** - Daily/weekly consumption
-- [ ] **Habit Completion Rate** - Weekly/monthly percentages
+- [x] **Consumption Trend Charts** - Daily consumption trends
+- [x] **Habit Completion Rate** - Daily completion percentage trends
+- [x] **Mood Trend Chart** - Line chart showing mood over time
 
 ### Medium Priority
 
@@ -75,8 +76,7 @@ The core infrastructure is in place:
 1. **Single User Only** - No multi-user support yet
 2. **No Offline Mode** - Requires internet connection
 3. **No Data Export** - Cannot export data yet
-4. **Limited Charts** - Basic visualizations only
-5. **No Testing** - No automated tests yet
+4. **No Testing** - No automated tests yet
 
 ## Technical Debt
 

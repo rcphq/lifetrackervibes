@@ -4,84 +4,93 @@
 
 @layer base {
   :root {
-    /* Custom color palette - NOT default shadcn colors */
-    --background: 220 20% 97%;
-    --foreground: 220 20% 10%;
+    /* Flexoki color palette - Light mode */
+    --background: 48 100% 97%;      /* Paper #FFFCF0 */
+    --foreground: 0 3% 6%;          /* Black #100F0F */
 
     --card: 0 0% 100%;
-    --card-foreground: 220 20% 10%;
+    --card-foreground: 0 3% 6%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 20% 10%;
+    --popover-foreground: 0 3% 6%;
 
-    --primary: 262 80% 50%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 259 42% 43%;         /* Purple-600 */
+    --primary-foreground: 48 100% 97%;
 
-    --secondary: 172 66% 50%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 175 57% 33%;       /* Cyan-600 */
+    --secondary-foreground: 48 100% 97%;
 
-    --accent: 38 92% 50%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 22 80% 41%;           /* Orange-600 */
+    --accent-foreground: 48 100% 97%;
 
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 14% 46%;
+    --muted: 51 33% 92%;            /* Base-100 */
+    --muted-foreground: 30 5% 43%;  /* Base-600 */
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 3 62% 42%;       /* Red-600 */
+    --destructive-foreground: 48 100% 97%;
 
-    --border: 220 14% 90%;
-    --input: 220 14% 90%;
-    --ring: 262 80% 50%;
+    --border: 51 21% 88%;
+    --input: 51 21% 88%;
+    --ring: 259 42% 43%;
 
     --radius: 0.75rem;
 
     /* Feature-specific colors */
-    --habit-complete: 142 71% 45%;
+    --habit-complete: 73 84% 27%;   /* Green-600 */
 
-    --mood-great: 38 92% 50%;
-    --mood-good: 142 71% 45%;
-    --mood-neutral: 220 14% 50%;
-    --mood-low: 262 80% 50%;
-    --mood-bad: 0 84% 60%;
+    --mood-great: 45 99% 34%;       /* Yellow-600 */
+    --mood-good: 73 84% 27%;        /* Green-600 */
+    --mood-neutral: 30 5% 43%;      /* Base-600 */
+    --mood-low: 259 42% 43%;        /* Purple-600 */
+    --mood-bad: 3 62% 42%;          /* Red-600 */
 
-    --water: 199 89% 48%;
-    --coffee: 30 67% 35%;
-    --alcohol: 262 80% 50%;
+    --water: 175 57% 33%;           /* Cyan-600 */
+    --coffee: 22 80% 41%;           /* Orange-600 */
+    --alcohol: 259 42% 43%;         /* Purple-600 */
   }
 
   .dark {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
+    /* Flexoki color palette - Dark mode */
+    --background: 0 3% 6%;          /* Black */
+    --foreground: 55 10% 79%;       /* Base-200 */
 
-    --card: 222 47% 15%;
-    --card-foreground: 210 40% 98%;
+    --card: 30 4% 11%;              /* Base-900 */
+    --card-foreground: 55 10% 79%;
 
-    --popover: 222 47% 15%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 30 4% 11%;
+    --popover-foreground: 55 10% 79%;
 
-    --primary: 262 80% 60%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 251 40% 64%;         /* Purple-400 */
+    --primary-foreground: 0 3% 6%;
 
-    --secondary: 172 66% 40%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 175 49% 45%;       /* Cyan-400 */
+    --secondary-foreground: 0 3% 6%;
 
-    --accent: 38 92% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 23 70% 51%;           /* Orange-400 */
+    --accent-foreground: 0 3% 6%;
 
-    --muted: 222 47% 20%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 30 4% 16%;
+    --muted-foreground: 40 6% 60%;
 
-    --destructive: 0 84% 50%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 5 61% 54%;       /* Red-400 */
+    --destructive-foreground: 0 3% 6%;
 
-    --border: 222 47% 25%;
-    --input: 222 47% 25%;
-    --ring: 262 80% 60%;
+    --border: 30 4% 20%;
+    --input: 30 4% 20%;
+    --ring: 251 40% 64%;
 
     /* Dark mode feature colors */
-    --habit-complete: 142 71% 50%;
-    --water: 199 89% 55%;
-    --coffee: 30 67% 45%;
+    --habit-complete: 72 46% 41%;   /* Green-400 */
+
+    --mood-great: 45 82% 45%;       /* Yellow-400 */
+    --mood-good: 72 46% 41%;
+    --mood-neutral: 40 6% 60%;
+    --mood-low: 251 40% 64%;
+    --mood-bad: 5 61% 54%;
+
+    --water: 175 49% 45%;
+    --coffee: 23 70% 51%;
+    --alcohol: 251 40% 64%;
   }
 }
 

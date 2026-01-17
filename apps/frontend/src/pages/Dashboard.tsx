@@ -1,72 +1,37 @@
-import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Droplets, Coffee, Wine, CheckCircle2, TrendingUp, Smile } from 'lucide-react';
-import { api } from '@/lib/api';
 import { formatDate, getTodayISO } from '@/lib/utils';
-import { cn } from '@/lib/utils';
-
-interface TodayData {
-  water: number;
-  coffee: number;
-  alcohol: number;
-  habits: { completed: number; total: number };
-  mood: number | null;
-}
+import { useTodayConsumption } from '@/hooks/useConsumption';
+import { useHabits, useHabitEntries } from '@/hooks/useHabits';
+import { useJournalEntry } from '@/hooks/useJournal';
 
 export function Dashboard() {
-  const [todayData, setTodayData] = useState<TodayData>({
-    water: 0,
-    coffee: 0,
-    alcohol: 0,
-    habits: { completed: 0, total: 0 },
-    mood: null,
-  });
-  const [isLoading, setIsLoading] = useState(true);
+  const today = getTodayISO();
 
-  useEffect(() => {
-    loadTodayData();
-  }, []);
+  // Use offline-first hooks
+  const consumption = useTodayConsumption();
+  const { habits, isLoading: habitsLoading } = useHabits();
+  const { entriesMap, isLoading: entriesLoading } = useHabitEntries(today);
+  const { entry: journalEntry, isLoading: journalLoading } = useJournalEntry(today);
 
-  const loadTodayData = async () => {
+  const isLoading = consumption.isLoading || habitsLoading || entriesLoading || journalLoading;
+
+  // Calculate habits completed
+  const habitsCompleted = habits.filter((h) => entriesMap.get(h.id)).length;
+
+  const handleQuickAddConsumption = async (type: 'water' | 'coffee' | 'alcohol', amount: number) => {
     try {
-      const [consumption, habits] = await Promise.all([
-        api.getTodayConsumption(),
-        api.getHabits(),
-      ]);
-
-      // Get today's journal for mood
-      const journal = await api.getJournalByDate(getTodayISO());
-
-      setTodayData({
-        water: consumption.water,
-        coffee: consumption.coffee,
-        alcohol: consumption.alcohol,
-        habits: { completed: 0, total: habits.length },
-        mood: (journal as { mood?: number } | null)?.mood || null,
-      });
-    } catch (error) {
-      console.error('Failed to load today data:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const quickAddConsumption = async (type: 'water' | 'coffee' | 'alcohol', amount: number) => {
-    try {
-      await api.addConsumption({ type, amount });
-      setTodayData(prev => ({
-        ...prev,
-        [type]: prev[type] + amount,
-      }));
+      await consumption.addEntry({ type, amount });
     } catch (error) {
       console.error('Failed to add consumption:', error);
+      // TODO: Show toast notification for offline error
     }
   };
 
   const waterGoal = 64;
-  const waterProgress = Math.min((todayData.water / waterGoal) * 100, 100);
+  const waterProgress = Math.min((consumption.water / waterGoal) * 100, 100);
 
   if (isLoading) {
     return (
@@ -94,7 +59,7 @@ export function Dashboard() {
             <Button
               variant="outline"
               className="flex flex-col h-auto py-4 gap-2 hover:bg-water/10 hover:border-water"
-              onClick={() => quickAddConsumption('water', 8)}
+              onClick={() => handleQuickAddConsumption('water', 8)}
             >
               <Droplets className="h-6 w-6 text-water" />
               <span className="text-xs">+8 oz Water</span>
@@ -102,7 +67,7 @@ export function Dashboard() {
             <Button
               variant="outline"
               className="flex flex-col h-auto py-4 gap-2 hover:bg-coffee/10 hover:border-coffee"
-              onClick={() => quickAddConsumption('coffee', 8)}
+              onClick={() => handleQuickAddConsumption('coffee', 8)}
             >
               <Coffee className="h-6 w-6 text-coffee" />
               <span className="text-xs">+8 oz Coffee</span>
@@ -110,7 +75,7 @@ export function Dashboard() {
             <Button
               variant="outline"
               className="flex flex-col h-auto py-4 gap-2 hover:bg-alcohol/10 hover:border-alcohol"
-              onClick={() => quickAddConsumption('alcohol', 12)}
+              onClick={() => handleQuickAddConsumption('alcohol', 12)}
             >
               <Wine className="h-6 w-6 text-alcohol" />
               <span className="text-xs">+12 oz</span>
@@ -128,10 +93,10 @@ export function Dashboard() {
             <Droplets className="h-4 w-4 text-water" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{todayData.water} oz</div>
+            <div className="text-2xl font-bold">{consumption.water} oz</div>
             <Progress value={waterProgress} className="mt-2" indicatorClassName="bg-water" />
             <p className="text-xs text-muted-foreground mt-1">
-              {todayData.water >= waterGoal ? 'Goal reached!' : `${waterGoal - todayData.water} oz to goal`}
+              {consumption.water >= waterGoal ? 'Goal reached!' : `${waterGoal - consumption.water} oz to goal`}
             </p>
           </CardContent>
         </Card>
@@ -144,15 +109,15 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {todayData.habits.completed}/{todayData.habits.total}
+              {habitsCompleted}/{habits.length}
             </div>
             <Progress
-              value={todayData.habits.total > 0 ? (todayData.habits.completed / todayData.habits.total) * 100 : 0}
+              value={habits.length > 0 ? (habitsCompleted / habits.length) * 100 : 0}
               className="mt-2"
               indicatorClassName="bg-habit-complete"
             />
             <p className="text-xs text-muted-foreground mt-1">
-              {todayData.habits.total === 0 ? 'No habits set up' : `${todayData.habits.total - todayData.habits.completed} remaining`}
+              {habits.length === 0 ? 'No habits set up' : `${habits.length - habitsCompleted} remaining`}
             </p>
           </CardContent>
         </Card>
@@ -169,13 +134,13 @@ export function Dashboard() {
                 <span className="text-sm flex items-center gap-2">
                   <Coffee className="h-4 w-4 text-coffee" /> Coffee
                 </span>
-                <span className="font-medium">{todayData.coffee} oz</span>
+                <span className="font-medium">{consumption.coffee} oz</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm flex items-center gap-2">
                   <Wine className="h-4 w-4 text-alcohol" /> Alcohol
                 </span>
-                <span className="font-medium">{todayData.alcohol} oz</span>
+                <span className="font-medium">{consumption.alcohol} oz</span>
               </div>
             </div>
           </CardContent>
@@ -188,10 +153,10 @@ export function Dashboard() {
             <Smile className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {todayData.mood ? (
+            {journalEntry?.mood ? (
               <div className="flex items-center gap-2">
-                <span className="text-3xl">{getMoodEmoji(todayData.mood)}</span>
-                <span className="text-lg font-medium">{getMoodLabel(todayData.mood)}</span>
+                <span className="text-3xl">{getMoodEmoji(journalEntry.mood)}</span>
+                <span className="text-lg font-medium">{getMoodLabel(journalEntry.mood)}</span>
               </div>
             ) : (
               <div className="text-muted-foreground">

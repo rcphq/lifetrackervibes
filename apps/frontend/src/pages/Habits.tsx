@@ -1,80 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus, Check } from 'lucide-react';
-import { api } from '@/lib/api';
-import { getTodayISO } from '@/lib/utils';
-import { cn } from '@/lib/utils';
-
-interface Habit {
-  id: string;
-  name: string;
-  description?: string;
-  icon?: string;
-  color?: string;
-  category: string;
-}
-
-interface HabitEntry {
-  habitId: string;
-  date: string;
-  completed: boolean;
-}
+import { getTodayISO, formatDate, getDateRange, cn } from '@/lib/utils';
+import { DateNavigator } from '@/components/DateNavigator';
+import { TrendChart } from '@/components/charts/TrendChart';
+import { useHabits, useHabitEntries, useHabitsCompletionTrend } from '@/hooks/useHabits';
 
 export function Habits() {
-  const [habits, setHabits] = useState<Habit[]>([]);
-  const [entries, setEntries] = useState<Map<string, boolean>>(new Map());
-  const [isLoading, setIsLoading] = useState(true);
+  const [selectedDate, setSelectedDate] = useState(getTodayISO());
+  const [trendDays, setTrendDays] = useState(30);
 
-  const today = getTodayISO();
+  const isToday = selectedDate === getTodayISO();
 
-  useEffect(() => {
-    loadHabits();
-  }, []);
+  // Use offline-first hooks
+  const { habits, isLoading: habitsLoading } = useHabits();
+  const { entriesMap, isLoading: entriesLoading, toggleHabit } = useHabitEntries(selectedDate);
 
-  const loadHabits = async () => {
+  // Calculate date range for trend
+  const { startDate, endDate } = getDateRange(trendDays);
+  const { trendData, isLoading: trendLoading } = useHabitsCompletionTrend(startDate, endDate);
+
+  const isLoading = habitsLoading || entriesLoading;
+
+  const handleToggleHabit = async (habitId: string) => {
     try {
-      const habitsData = await api.getHabits() as Habit[];
-      setHabits(habitsData);
-
-      // Load today's entries for each habit
-      const entriesMap = new Map<string, boolean>();
-      for (const habit of habitsData) {
-        const habitEntries = await api.getHabitEntries(habit.id, today, today) as HabitEntry[];
-        const todayEntry = habitEntries.find(e => e.date === today);
-        if (todayEntry) {
-          entriesMap.set(habit.id, todayEntry.completed);
-        }
-      }
-      setEntries(entriesMap);
+      await toggleHabit(habitId);
     } catch (error) {
-      console.error('Failed to load habits:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const toggleHabit = async (habitId: string) => {
-    const currentStatus = entries.get(habitId) || false;
-    const newStatus = !currentStatus;
-
-    // Optimistic update
-    setEntries(prev => new Map(prev).set(habitId, newStatus));
-
-    try {
-      await api.createHabitEntry({
-        habitId,
-        date: today,
-        completed: newStatus,
-      });
-    } catch (error) {
-      // Revert on error
-      setEntries(prev => new Map(prev).set(habitId, currentStatus));
       console.error('Failed to toggle habit:', error);
+      // TODO: Show toast notification for offline error
     }
   };
 
-  const completedCount = Array.from(entries.values()).filter(Boolean).length;
+  const completedCount = habits.filter((h) => entriesMap.get(h.id)).length;
 
   if (isLoading) {
     return (
@@ -86,18 +44,24 @@ export function Habits() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header with Date Navigation */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Habits</h1>
           <p className="text-muted-foreground">
-            {completedCount}/{habits.length} completed today
+            {completedCount}/{habits.length} completed {isToday ? 'today' : formatDate(selectedDate, 'short')}
           </p>
         </div>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Habit
-        </Button>
+        <div className="flex items-center gap-2">
+          <DateNavigator
+            selectedDate={selectedDate}
+            onDateChange={setSelectedDate}
+          />
+          <Button>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Habit
+          </Button>
+        </div>
       </div>
 
       {/* Habits List */}
@@ -118,57 +82,69 @@ export function Habits() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
-          {habits.map((habit) => {
-            const isCompleted = entries.get(habit.id) || false;
+        <>
+          <div className="space-y-3">
+            {habits.map((habit) => {
+              const isCompleted = entriesMap.get(habit.id) || false;
 
-            return (
-              <Card
-                key={habit.id}
-                className={cn(
-                  'transition-all cursor-pointer',
-                  isCompleted && 'border-habit-complete bg-habit-complete/5'
-                )}
-                onClick={() => toggleHabit(habit.id)}
-              >
-                <CardContent className="flex items-center gap-4 p-4">
-                  <button
-                    className={cn(
-                      'h-8 w-8 rounded-full border-2 flex items-center justify-center transition-all',
-                      isCompleted
-                        ? 'bg-habit-complete border-habit-complete text-white'
-                        : 'border-muted-foreground/30 hover:border-primary'
-                    )}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleHabit(habit.id);
-                    }}
-                  >
-                    {isCompleted && <Check className="h-4 w-4" />}
-                  </button>
+              return (
+                <Card
+                  key={habit.id}
+                  className={cn(
+                    'transition-all cursor-pointer',
+                    isCompleted && 'border-habit-complete bg-habit-complete/5'
+                  )}
+                  onClick={() => handleToggleHabit(habit.id)}
+                >
+                  <CardContent className="flex items-center gap-4 p-4">
+                    <button
+                      className={cn(
+                        'h-8 w-8 rounded-full border-2 flex items-center justify-center transition-all',
+                        isCompleted
+                          ? 'bg-habit-complete border-habit-complete text-white'
+                          : 'border-muted-foreground/30 hover:border-primary'
+                      )}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggleHabit(habit.id);
+                      }}
+                    >
+                      {isCompleted && <Check className="h-4 w-4" />}
+                    </button>
 
-                  <div className="flex-1 min-w-0">
-                    <h3 className={cn(
-                      'font-medium',
-                      isCompleted && 'line-through text-muted-foreground'
-                    )}>
-                      {habit.name}
-                    </h3>
-                    {habit.description && (
-                      <p className="text-sm text-muted-foreground truncate">
-                        {habit.description}
-                      </p>
-                    )}
-                  </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className={cn(
+                        'font-medium',
+                        isCompleted && 'line-through text-muted-foreground'
+                      )}>
+                        {habit.name}
+                      </h3>
+                      {habit.description && (
+                        <p className="text-sm text-muted-foreground truncate">
+                          {habit.description}
+                        </p>
+                      )}
+                    </div>
 
-                  <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
-                    {habit.category}
-                  </span>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                    <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
+                      {habit.category}
+                    </span>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Completion Rate Trend Chart */}
+          <TrendChart
+            title="Completion Rate"
+            data={trendData}
+            color="hsl(var(--habit-complete))"
+            unit="%"
+            loading={trendLoading}
+            onRangeChange={setTrendDays}
+          />
+        </>
       )}
     </div>
   );

@@ -175,7 +175,26 @@ class ApiClient {
     }>('/consumption/today');
   }
 
-  async addConsumption(data: { type: string; amount: number; subtype?: string; notes?: string }) {
+  async getConsumptionByDate(date: string) {
+    return this.request<{
+      date: string;
+      water: number;
+      coffee: number;
+      alcohol: number;
+      entries: unknown[];
+      goals: unknown[];
+    }>(`/consumption/date/${date}`);
+  }
+
+  async getConsumptionHistory(type?: string, startDate?: string, endDate?: string) {
+    const params = new URLSearchParams();
+    if (type) params.set('type', type);
+    if (startDate) params.set('startDate', startDate);
+    if (endDate) params.set('endDate', endDate);
+    return this.request<unknown[]>(`/consumption?${params}`);
+  }
+
+  async addConsumption(data: { type: string; amount: number; subtype?: string; notes?: string; timestamp?: Date }) {
     return this.request('/consumption', {
       method: 'POST',
       body: JSON.stringify(data),
